@@ -1,34 +1,51 @@
-"""Fridge-light entry: the anniversary tier, eleven months early.
+"""The fridge light tells on the anniversary-tier thief.
 
-Writes one line (149 chars) to /output/entry.txt for the make.fun gate.
-The fridge light watched the frozen wedding-cake tier get eaten at
-3 a.m. on a mumbled "close enough", and knows the wife will be blamed
-at breakfast for a tradition broken eleven months early.
+Somebody froze the top tier of the wedding cake for the first
+anniversary, then raided it at 3 a.m. while mumbling that it was
+close enough. The light saw the whole thing, and it also knows
+the wife will take the blame at breakfast — eleven months early.
+This program puts that confession, in the light's own voice, into
+entry.txt for the grader to read.
 """
 
 import os
 
-# Leftover, excuse, breakfast blame, last-clause turn: all four beats
-# the brief asks for, in the light's own first person ("I lit").
-LINE = (
+# The whole entry: leftover, mumbled excuse, breakfast blame,
+# and a final clause that turns the blame into a calendar crime.
+CONFESSION = (
     "I lit the wedding-cake tier you froze for your anniversary; "
     "'close enough,' you mumble, and at breakfast your wife gets "
     "blamed — eleven months early."
 )
 
+FALLBACK_DIR = "/output"
+TARGET_NAME = "entry.txt"
 
-def main() -> None:
-    output_dir = os.environ.get("OUTPUT_DIR", "/output")
-    os.makedirs(output_dir, exist_ok=True)
-    path = os.path.join(output_dir, "entry.txt")
-    # Write with an explicit mode so the grader can read it as another user.
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+
+def destination():
+    """Work out where entry.txt belongs for this run."""
+    folder = os.environ.get("OUTPUT_DIR") or FALLBACK_DIR
+    os.makedirs(folder, exist_ok=True)
+    return os.path.join(folder, TARGET_NAME)
+
+
+def emit(path, text):
+    """Write text with no trailing newline, readable by everyone."""
+    payload = text.encode("utf-8")
+    handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
     try:
-        os.write(fd, LINE.encode("utf-8"))
+        os.write(handle, payload)
     finally:
-        os.close(fd)
+        os.close(handle)
+    # umask may have narrowed the mode at creation; pin it back.
     os.chmod(path, 0o644)
 
 
+def run():
+    # One line only, exactly as judged: no newline, no decoration.
+    assert "\n" not in CONFESSION
+    emit(destination(), CONFESSION)
+
+
 if __name__ == "__main__":
-    main()
+    run()
